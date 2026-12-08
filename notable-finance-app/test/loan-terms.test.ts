@@ -404,3 +404,30 @@ describe('borrowing-terms/07 two-way loan links', () => {
     expect(stillOwedForBorrowAccount('B', 150000 + 1000 - 400 - 12916.67, [terms, plain, linked, tp])).toBe(142083.33 + 600)
   })
 })
+
+describe('sync/push-order a repayment pushed with its new borrowing', () => {
+  const borrowed = () =>
+    createIncome({ name: 'Borrow', date: '2026-11-01', grossIncome: -1000, categoryId: 'cat', accountId: 'debt', transactedAccountId: 'bank' })
+  const repay = (linkedBorrowingId: string) =>
+    createIncome({ name: 'Repay', date: '2026-11-02', grossIncome: -100, categoryId: 'cat', accountId: 'bank', transactedAccountId: 'debt', linkedBorrowingId })
+
+  it('pushes both in one pass even when the borrowing was edited after the repayment was entered', async () => {
+    state.db.prepare("INSERT INTO income_categories (id, notion_page_id, source, created_at) VALUES ('cat', 'n-cat', 'Borrowed', 0)").run()
+    let n = 0
+    api.createPage.mockImplementation(async () => ({ id: `page-${++n}` }))
+    const loan = borrowed()
+    const repayment = repay(loan.id)
+    // Editing the borrowing afterwards makes it the most recently updated dirty row.
+    state.db.prepare('UPDATE incomes SET local_updated_at = local_updated_at + 1000 WHERE id = ?').run(loan.id)
+
+    const result = await pushAll()
+
+    expect(result.errors).toEqual([])
+    expect(result.skipped).toBe(0)
+    expect(row(loan.id).notion_page_id).toBeTruthy()
+    expect(row(repayment.id).notion_page_id).toBeTruthy()
+    expect(row(repayment.id).sync_state).toBe('clean')
+    const repayWrite = api.createPage.mock.calls.find(([, p]) => (p as Record<string, unknown>)['Linked Borrowing'])
+    expect(repayWrite?.[1]).toMatchObject({ 'Linked Borrowing': { relation: [{ id: row(loan.id).notion_page_id }] } })
+  })
+})

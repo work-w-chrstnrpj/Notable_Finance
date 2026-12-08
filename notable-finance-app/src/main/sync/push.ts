@@ -286,6 +286,13 @@ async function pushAllInner(): Promise<PushResult> {
       const dirtyRows = db
         .prepare(`SELECT * FROM ${t.table} WHERE sync_state = 'dirty' ORDER BY local_updated_at`)
         .all() as DirtyRow[]
+      // A repayment links to its borrowing, so the borrowing must reach Notion first or the
+      // link has no page id to point at and the repayment waits for the next sync. Stable
+      // sort: everything else keeps its local_updated_at order.
+      if (t.table === 'incomes') {
+        const linked = (r: DirtyRow): number => (r.linked_borrowing_id ? 1 : 0)
+        dirtyRows.sort((a, b) => linked(a) - linked(b))
+      }
 
       const resourceName = t.table === 'incomes' ? 'incomes' : 'expenses'
 
