@@ -112,11 +112,11 @@ describe('borrowing-terms/02#AC2 round trip', () => {
     expect(props).toMatchObject({
       Interest: { number: 5000 },
       'Payment Frequency': { select: { name: 'Monthly' } },
-      'Period count': { number: 12 },
+      'Period Count': { number: 12 },
       'Linked Borrowing': { relation: [{ id: 'loan-page' }] }
     })
     expect(Object.keys(props)).not.toContain('Payments Made')
-    const fields = pageToIncomeFields({ id: 'p', properties: { Interest: num(5000), 'Payment Frequency': sel('Monthly'), 'Period count': num(12), 'Linked Borrowing': rel('loan-page') } })
+    const fields = pageToIncomeFields({ id: 'p', properties: { Interest: num(5000), 'Payment Frequency': sel('Monthly'), 'Period Count': num(12), 'Linked Borrowing': rel('loan-page') } })
     expect(fields).toMatchObject({ interest: 5000, payment_frequency: 'Monthly', period_count: 12, linked_borrowing_id: 'loan-page' })
   })
 
@@ -124,7 +124,7 @@ describe('borrowing-terms/02#AC2 round trip', () => {
     // Repayment is listed before its loan: the link must still resolve.
     state.incomePages = [
       incomePage('repay-page', { 'Gross Income': num(-1000), 'Linked Borrowing': rel('loan-page') }),
-      incomePage('loan-page', { Interest: num(5000), 'Payment Frequency': sel('Monthly'), 'Period count': num(12) })
+      incomePage('loan-page', { Interest: num(5000), 'Payment Frequency': sel('Monthly'), 'Period Count': num(12) })
     ]
     expect((await pullAll(true)).errors).toEqual([])
     const loan = listIncomes().find((r) => r.name === 'loan-page')!
@@ -142,7 +142,7 @@ describe('borrowing-terms/02#AC2 round trip', () => {
     updateIncome(repayment.id, { name: 'repay-edited' })
     expect((await pushAll()).errors).toEqual([])
     const loanWrite = api.updatePage.mock.calls.find(([id]) => id === 'loan-page')
-    expect(loanWrite?.[1]).toMatchObject({ Interest: { number: 6000 }, 'Period count': { number: 12 } })
+    expect(loanWrite?.[1]).toMatchObject({ Interest: { number: 6000 }, 'Period Count': { number: 12 } })
     const repayWrite = api.updatePage.mock.calls.find(([id]) => id === 'repay-page')
     expect(repayWrite?.[1]).toMatchObject({ 'Linked Borrowing': { relation: [{ id: 'loan-page' }] } })
   })
@@ -150,9 +150,9 @@ describe('borrowing-terms/02#AC2 round trip', () => {
 
 describe('borrowing-terms/02#AC3 empty or missing properties', () => {
   it('borrowing-terms/02#AC3 empty values load as null without error', async () => {
-    const fields = pageToIncomeFields({ id: 'p', properties: { Interest: num(null), 'Payment Frequency': sel(null), 'Period count': num(null), 'Linked Borrowing': rel() } })
+    const fields = pageToIncomeFields({ id: 'p', properties: { Interest: num(null), 'Payment Frequency': sel(null), 'Period Count': num(null), 'Linked Borrowing': rel() } })
     expect(fields).toMatchObject({ interest: null, payment_frequency: null, period_count: null, linked_borrowing_id: null })
-    state.incomePages = [incomePage('empty-page', { Interest: num(null), 'Payment Frequency': sel(null), 'Period count': num(null), 'Linked Borrowing': rel() })]
+    state.incomePages = [incomePage('empty-page', { Interest: num(null), 'Payment Frequency': sel(null), 'Period Count': num(null), 'Linked Borrowing': rel() })]
     expect((await pullAll(true)).errors).toEqual([])
     expect(listIncomes()[0]).toMatchObject({ interest: null, paymentFrequency: null, periodCount: null, linkedBorrowingId: null })
   })
@@ -176,7 +176,7 @@ describe('borrowing-terms/02#AC3 empty or missing properties', () => {
     createIncome({ name: 'Salary', date: '2026-11-01', grossIncome: 100, categoryId: 'cat' })
     expect((await pushAll()).errors).toEqual([])
     const [, plainProps] = api.createPage.mock.calls[0] as [string, Record<string, unknown>]
-    for (const name of ['Interest', 'Payment Frequency', 'Period count', 'Linked Borrowing']) expect(plainProps).not.toHaveProperty(name)
+    for (const name of ['Interest', 'Payment Frequency', 'Period Count', 'Linked Borrowing']) expect(plainProps).not.toHaveProperty(name)
 
     // A loan row against a database without the properties: Notion rejects, push retries without them.
     createIncome(loanInput)
@@ -195,7 +195,7 @@ describe('borrowing-terms/02#AC3 empty or missing properties', () => {
   it('borrowing-terms/02#AC3 a missing loan property is a schema warning, a wrong type is still an error', () => {
     const incomesSpec = EXPECTED_SCHEMA.incomes
     const base: Record<string, { type: string }> = {}
-    for (const p of incomesSpec.filter((s) => !['Interest', 'Payment Frequency', 'Period count', 'Linked Borrowing'].includes(s.property))) base[p.property] = { type: p.type }
+    for (const p of incomesSpec.filter((s) => !['Interest', 'Payment Frequency', 'Period Count', 'Linked Borrowing'].includes(s.property))) base[p.property] = { type: p.type }
     expect(compareSchema(incomesSpec, base).errors).toEqual([])
     expect(compareSchema(incomesSpec, { ...base, Interest: { type: 'rich_text' } }).errors.map((e) => e.property)).toEqual(['Interest'])
   })
@@ -265,7 +265,7 @@ const withCategory = (): void => {
 }
 const missingInterest = (): NotionApiError => new NotionApiError('Interest is not a property that exists.', 400, 'validation_error')
 const emptyLoanProps = {
-  Interest: num(null), 'Payment Frequency': sel(null), 'Period count': num(null), 'Linked Borrowing': rel()
+  Interest: num(null), 'Payment Frequency': sel(null), 'Period Count': num(null), 'Linked Borrowing': rel()
 }
 
 describe('borrowing-terms/02#sync-fallback terms pushed through the fallback are not claimed as synced', () => {
@@ -287,9 +287,28 @@ describe('borrowing-terms/02#sync-fallback terms pushed through the fallback are
     // And the terms are pushed on the next sync, after which the row is clean with an honest base.
     api.updatePage.mockClear()
     expect((await pushAll()).errors).toEqual([])
-    expect(api.updatePage).toHaveBeenCalledWith('loan-created', expect.objectContaining({ Interest: { number: 5000 }, 'Period count': { number: 12 } }), expect.anything())
+    expect(api.updatePage).toHaveBeenCalledWith('loan-created', expect.objectContaining({ Interest: { number: 5000 }, 'Period Count': { number: 12 } }), expect.anything())
     expect(row(loan.id).sync_state).toBe('clean')
     expect(JSON.parse(row(loan.id).base_snapshot as string)).toMatchObject({ interest: 5000, paymentFrequency: 'Monthly', periodCount: 12 })
+  })
+
+  it('borrowing-terms/02#sync-fallback push reports held-back loan terms instead of a plain success, and stores the warning', async () => {
+    withCategory()
+    createIncome(loanInput)
+    api.createPage.mockReset()
+    api.createPage.mockRejectedValueOnce(missingInterest()).mockResolvedValue({ id: 'loan-created' })
+    const result = await pushAll()
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toHaveLength(1)
+    expect(result.warnings?.[0]).toMatch(/1 income record/)
+    expect(result.warnings?.[0]).toContain('"Interest"')
+    expect(state.db.prepare("SELECT value FROM sync_meta WHERE key = 'last_push_warning'").get()).toMatchObject({ value: result.warnings?.[0] })
+
+    // Once Notion accepts the terms the warning clears.
+    api.updatePage.mockClear()
+    const next = await pushAll()
+    expect(next.warnings).toEqual([])
+    expect(state.db.prepare("SELECT value FROM sync_meta WHERE key = 'last_push_warning'").get()).toMatchObject({ value: null })
   })
 
   it('borrowing-terms/02#sync-fallback a row with no loan terms stays clean after the fallback', async () => {

@@ -279,6 +279,7 @@ export function getHistory(runs = 2): HistoryData {
     unsynced: listUnsynced(),
     recent: listActivity(runs),
     lastPullAt: lastPullAt ? Number(lastPullAt) : null,
-    lastPushAt: lastPushAt ? Number(lastPushAt) : null
+    lastPushAt: lastPushAt ? Number(lastPushAt) : null,
+    lastPushWarning: metaGet(META_KEYS.lastPushWarning)
   }
 }

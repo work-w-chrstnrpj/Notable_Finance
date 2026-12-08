@@ -193,6 +193,8 @@ export type HistoryData = {
   recent: ActivityEntry[];
   lastPullAt: number | null;
   lastPushAt: number | null;
+  /** Why some pending items were not fully sent on the last push. */
+  lastPushWarning?: string | null;
 };
 
 export type WorkflowSectionId =

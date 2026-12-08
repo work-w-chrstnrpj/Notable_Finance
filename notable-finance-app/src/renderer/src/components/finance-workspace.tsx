@@ -176,7 +176,13 @@ export function FinanceWorkspace({ activeSection }: { activeSection: FinanceSect
         setLastSync(new Date().toISOString().replace("T", " ").slice(0, 16));
         refreshReferenceData();
         emitDataChanged();
-        setSyncNotice(`Sync complete: ${kind} succeeded`);
+        const data = result.data as { warnings?: string[]; push?: { warnings?: string[] } } | undefined;
+        const warnings = [...(data?.warnings ?? []), ...(data?.push?.warnings ?? [])];
+        setSyncNotice(
+          warnings.length
+            ? `Sync finished with a warning: ${warnings.join(" ")}`
+            : `Sync complete: ${kind} succeeded`,
+        );
         logDevEvent({
           kind: "operation",
           action: `sync:${kind}`,

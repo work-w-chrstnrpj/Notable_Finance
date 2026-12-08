@@ -36,6 +36,12 @@ function isMissingLoanPropertyError(err: unknown): boolean {
     INCOME_LOAN_PROPERTY_NAMES.some((name) => err.message.includes(`${name} is not a property that exists`))
 }
 
+/** The loan-term property names Notion said do not exist. */
+function missingLoanPropertyNames(err: unknown): string[] {
+  if (!(err instanceof NotionApiError)) return []
+  return INCOME_LOAN_PROPERTY_NAMES.filter((name) => err.message.includes(`${name} is not a property that exists`))
+}
+
 function withoutLoanProperties(properties: Record<string, unknown>): Record<string, unknown> {
   const copy = { ...properties }
   for (const name of INCOME_LOAN_PROPERTY_NAMES) delete copy[name]
@@ -221,7 +227,10 @@ async function pushAllInner(): Promise<PushResult> {
 
   setRunning(true)
   emitStatus()
-  const result: PushResult = { pushed: 0, created: 0, updated: 0, failed: 0, skipped: 0, errors: [] }
+  const result: PushResult = { pushed: 0, created: 0, updated: 0, failed: 0, skipped: 0, errors: [], warnings: [] }
+  // Loan terms Notion could not take: the record syncs without them and stays pending.
+  const missingLoanProps = new Set<string>()
+  let loanTermsHeldBack = 0
   const db = getSqlite()
   const c = client()
   const mapping = getMapping()
@@ -358,6 +367,7 @@ async function pushAllInner(): Promise<PushResult> {
               return await sendWithBackoff(() => fn(properties))
             } catch (err) {
               if (!isMissingLoanPropertyError(err)) throw err
+              for (const name of missingLoanPropertyNames(err)) missingLoanProps.add(name)
               properties = withoutLoanProperties(properties)
               usedLoanFallback = true
               return sendWithBackoff(() => fn(properties))
@@ -416,6 +426,7 @@ async function pushAllInner(): Promise<PushResult> {
               if ((localDto[key] ?? null) !== savedBase[key]) savedState = 'dirty'
             }
           }
+          if (savedState === 'dirty') loanTermsHeldBack++
           db.prepare(
             `UPDATE ${t.table} SET notion_page_id = ?, base_snapshot = ?, sync_state = ? WHERE id = ?`
           ).run(pageId, JSON.stringify(savedBase), savedState, row.id)
@@ -503,6 +514,15 @@ async function pushAllInner(): Promise<PushResult> {
 
     metaSet(META_KEYS.lastPushAt, String(Date.now()))
     metaSet(META_KEYS.lastPushError, result.errors.length ? result.errors.join(' | ') : null)
+    if (loanTermsHeldBack > 0) {
+      const names = [...missingLoanProps].map((n) => `"${n}"`).join(', ')
+      result.warnings?.push(
+        `Loan terms for ${loanTermsHeldBack} income record${loanTermsHeldBack === 1 ? '' : 's'} were not sent: ` +
+          `the Notion Income database has no ${names || 'loan-term'} property. ` +
+          `The rest of each record synced; the record stays pending until the property exists with that exact name.`
+      )
+    }
+    metaSet(META_KEYS.lastPushWarning, result.warnings?.length ? result.warnings.join(' | ') : null)
     return result
   } finally {
     setRunning(false)
