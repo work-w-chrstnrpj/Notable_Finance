@@ -5,6 +5,18 @@ All notable changes to the **Notable Finance desktop app** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.3] - 2026-12-08
+
+Fixes loan terms that never reached Notion.
+
+### Fixed
+
+- **Loan terms now sync to the Notion Income database.** The app asked Notion for a property named `Period count`, but the Income property is `Period Count`. Notion rejected it, so Interest, Payment Frequency and Period Count were never sent and the record stayed in History as unsynced. The app now uses the right name.
+
+### Changed
+
+- **Sync says so when loan terms could not be sent.** Instead of a plain success, the sync notice and History's Unsynced Items now name the missing Notion property and explain that the record stays pending until it exists.
+
 ## [3.2.2] - 2026-12-08
 
 A small fix to syncing borrowings.
