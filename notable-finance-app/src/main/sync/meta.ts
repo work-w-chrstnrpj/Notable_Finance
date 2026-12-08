@@ -20,6 +20,7 @@ export function metaSet(key: string, value: string | null): void {
 export const META_KEYS = {
   lastPushAt: 'last_push_at',
   lastPushError: 'last_push_error',
+  lastPushWarning: 'last_push_warning',
   lastPullAt: 'last_pull_at',
   lastPullCursor: 'last_pull_cursor'
 } as const

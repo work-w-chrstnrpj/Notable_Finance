@@ -776,6 +776,8 @@ export interface PushResult {
   failed: number
   skipped: number
   errors: string[]
+  /** Pushed fine, but something was held back (e.g. loan terms Notion has no property for). */
+  warnings?: string[]
 }
 
 export interface PullResult {
@@ -854,6 +856,8 @@ export interface HistoryData {
   recent: ActivityEntry[]
   lastPullAt: number | null
   lastPushAt: number | null
+  /** Why some pending items were not fully sent on the last push (null when nothing was held back). */
+  lastPushWarning?: string | null
 }
 
 // ── Events (main → renderer), per ipc-contract.md ───────────────────────────

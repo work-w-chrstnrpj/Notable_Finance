@@ -46,7 +46,7 @@ export const NOTION_PROPERTY_NAMES = {
     // Loan terms (owner-created in Notion; absent properties must degrade, never fail sync).
     interest: 'Interest',
     paymentFrequency: 'Payment Frequency',
-    periodCount: 'Period count',
+    periodCount: 'Period Count',
     linkedBorrowing: 'Linked Borrowing'
   },
   expenseCategories: {

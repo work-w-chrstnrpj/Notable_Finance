@@ -508,6 +508,11 @@ function HistoryPage() {
           </Badge>
         }
       >
+        {data.unsynced.length > 0 && data.lastPushWarning ? (
+          <p role="status" className="muted">
+            Last push: {data.lastPushWarning}
+          </p>
+        ) : null}
         {data.unsynced.length === 0 ? (
           <EmptyState
             title="Everything is synced"

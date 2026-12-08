@@ -32,13 +32,13 @@ Consequence for sync: because computed fields are never written, they can never 
 
 ## Incomes: loan terms (Borrowings)
 
-The owner creates these properties by hand in the Incomes data source before enabling sync for them; a missing property degrades (the field is skipped), it does not fail sync. Property names match Expense's naming.
+The owner creates these properties by hand in the Incomes data source before enabling sync for them; a missing property degrades (the field is skipped), it does not fail sync. Property names are matched exactly, including capitals: the Incomes property is `Period Count` (capital C) while Expense uses `Period count`.
 
 | Property | Type | Category | Notes |
 | --- | --- | --- | --- |
 | `Interest` | number | writable | flat total interest on a Borrowed row |
 | `Payment Frequency` | select | writable | same options as Expense |
-| `Period count` | number | writable | |
+| `Period Count` | number | writable | |
 | `Linked Borrowing` | relation (Incomes, two-way) | writable | on a repayment, points at its loan; reverse property is `Payments` |
 | `Payments` | relation (reverse) | relation | read-only |
 | `Payments Made`, `Paid Amount`, `Remaining Balance` | rollup/formula | computed | Notion-only, for viewing. The app never writes or reads them; it computes the same figures locally (ADR-0004) |
