@@ -5,6 +5,14 @@ All notable changes to the **Notable Finance desktop app** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.2] - 2026-12-08
+
+A small fix to syncing borrowings.
+
+### Fixed
+
+- **A new borrowing and its repayment now sync together.** Before, if you entered a repayment linked to a new borrowing and then edited the borrowing, the repayment was sent first, had nothing to link to in Notion, and waited for the next sync. The borrowing is now sent first, so both arrive in one sync.
+
 ## [3.2.1] - 2026-11-27
 
 A small fix to the account cards.
