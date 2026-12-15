@@ -61,12 +61,13 @@ function selectRows(n: number) {
 afterEach(() => vi.useRealTimers());
 
 describe("Add defaults by view", () => {
-  it("Daily view: Purchase Date starts as today (expense-views/02#AC1)", async () => {
+  it("Daily view: Purchase Date starts as the viewed day, not today (expense-views/02#AC1)", async () => {
+    // Today is 2026-12-15, but the Daily view shows 2026-07-15 (renderExpense's selectedDate).
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
     await renderExpense("Daily", []);
     await openAdd();
-    expect(within(field("Purchase Date")).getByDisplayValue("2026-12-15")).toBeInTheDocument();
+    expect(within(field("Purchase Date")).getByDisplayValue("2026-07-15")).toBeInTheDocument();
   });
 
   it("Weekly view: Purchase Date stays blank (expense-views/02#AC1)", async () => {

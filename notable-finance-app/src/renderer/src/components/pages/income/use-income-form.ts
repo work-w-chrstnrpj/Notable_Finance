@@ -24,10 +24,13 @@ export function useIncomeForm() {
     parseNumberInput(capitalExpenditureInput),
   );
 
-  /** Seed every field from `record` (or clear for a new entry). */
-  function loadRecord(record: IncomeRecord | undefined) {
+  /**
+   * Seed every field from `record` (or clear for a new entry). `defaultDate` is used for a new
+   * entry only: the Daily view passes the day it is showing (expense-views/02#AC10).
+   */
+  function loadRecord(record: IncomeRecord | undefined, defaultDate = "") {
     setNameInput(record?.name ?? "");
-    setDateInput(record?.date ?? "");
+    setDateInput(record ? record.date ?? "" : defaultDate);
     setFormAccountId(record?.accountId ?? "");
     setFormCategoryId(record?.categoryId ?? "");
     setGrossIncomeInput(record?.grossIncome?.toString() ?? "");

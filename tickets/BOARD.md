@@ -51,7 +51,7 @@ Ready: 0 · In progress: 38 · In review: 1 · Blocked: 3 · Needs a human: 1 ·
 
 | ID | Title | Type | Status | Criteria | Blocked by | Evidence |
 |---|---|---|---|---|---|---|
-| [expense-views/02](expense-views/02-view-aware-add-cover-and-bulk-presets.md) | View-aware Add defaults, Cover Expense rules and Bulk preset rules | dev | in-review | 9/9 | - | yes |
+| [expense-views/02](expense-views/02-view-aware-add-cover-and-bulk-presets.md) | View-aware Add defaults, Cover Expense rules and Bulk preset rules | dev | in-review | 10/10 | - | yes |
 
 ## Blocked
 

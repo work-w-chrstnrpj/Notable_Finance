@@ -58,16 +58,17 @@ const expenseViewModes: ExpenseViewMode[] = [
 ];
 
 /**
- * New Expense defaults that depend on the open view (expense-views/02): Daily starts on today,
+ * New Expense defaults that depend on the open view (expense-views/02): Daily starts on the day
+ * being viewed (not today's date),
  * Installments on the Installment status, and CC Transactions / Installments / Pasabuy on the
  * first credit account unless the Filters panel already names an account.
  */
-function newExpenseDefaults(viewMode: ExpenseViewMode, accountFilterId: string, firstCreditAccountId: string | undefined) {
+function newExpenseDefaults(viewMode: ExpenseViewMode, viewedDate: string, accountFilterId: string, firstCreditAccountId: string | undefined) {
   const filterAccountId = accountFilterId.startsWith("__") ? "" : accountFilterId;
   const startsOnCredit = viewMode === "CC Transaction" || viewMode === "Installments" || viewMode === "Pasabuy";
   return {
     accountId: filterAccountId || (startsOnCredit ? firstCreditAccountId ?? "" : ""),
-    purchaseDate: viewMode === "Daily" ? todayIso() : undefined,
+    purchaseDate: viewMode === "Daily" ? viewedDate : undefined,
     paymentStatus: viewMode === "Installments" ? ("Installment" as const) : undefined,
   };
 }
@@ -399,7 +400,7 @@ function ExpensePage({
         : isSpecificExpenseCategoryFilter(expenseCategoryFilter) ? expenseCategoryFilter : "");
 
     form.loadRecord(record, {
-      ...newExpenseDefaults(viewMode, accountFilterId, creditActiveAccounts[0]?.id),
+      ...newExpenseDefaults(viewMode, selectedDate, accountFilterId, creditActiveAccounts[0]?.id),
       categoryId: nextCategoryId,
     });
     setEditing(mode === "new");

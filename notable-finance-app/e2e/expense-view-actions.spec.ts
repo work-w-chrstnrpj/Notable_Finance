@@ -12,7 +12,7 @@ let win: Page
 let userData: string
 const now = new Date()
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const today = iso(now)
+const yesterday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
 const purchaseDate = iso(new Date(now.getFullYear(), now.getMonth(), 1))
 const launch = () => electron.launch({ args: ['.'], env: { ...process.env, NF_USER_DATA_DIR: userData } })
 const expenses = [
@@ -74,15 +74,30 @@ const newExpense = async () => {
 const control = (dialog: ReturnType<Page['getByRole']>, label: string) =>
   dialog.getByRole(['Purchase Date', 'Payment Amount'].includes(label) ? 'textbox' : 'combobox', { name: label, exact: true })
 
-test('expense-views/02#AC1 Daily Add starts on today; Weekly stays blank', async () => {
+test('expense-views/02#AC1 Daily Add starts on the viewed day; Weekly stays blank', async () => {
   await view('Daily')
+  // Step back one day so the viewed day is not today.
+  await win.getByRole('button', { name: 'Previous', exact: true }).click()
   let dialog = await newExpense()
-  await expect(control(dialog, 'Purchase Date')).toHaveValue(today)
+  await expect(control(dialog, 'Purchase Date')).toHaveValue(yesterday)
   await dialog.getByRole('button', { name: 'Close' }).click()
+  await win.getByRole('button', { name: 'Next', exact: true }).click()
   await view('Weekly')
   dialog = await newExpense()
   await expect(control(dialog, 'Purchase Date')).toHaveValue('')
   await dialog.getByRole('button', { name: 'Close' }).click()
+})
+
+test('expense-views/02#AC10 Income Daily New Income starts on the viewed day', async () => {
+  await win.evaluate(() => { window.location.hash = '#/income' })
+  await win.getByRole('button', { name: 'Daily', exact: true }).click()
+  await win.getByRole('button', { name: 'Previous', exact: true }).click()
+  await win.getByRole('button', { name: 'New Income', exact: true }).click()
+  const dialog = win.getByRole('dialog', { name: 'New Income' })
+  await expect(dialog.getByRole('textbox', { name: 'Date', exact: true })).toHaveValue(yesterday)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await win.getByRole('button', { name: 'Next', exact: true }).click()
+  await win.evaluate(() => { window.location.hash = '#/expense' })
 })
 
 test('expense-views/02#AC2 CC Transactions Add offers credit accounts only', async () => {
