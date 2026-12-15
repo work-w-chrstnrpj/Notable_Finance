@@ -21,7 +21,7 @@ export type BulkAction =
  *
  * **Capabilities are gated by omission**: a page that doesn't pass `onEdit` / `onPrint` /
  * `onCover` simply has no such action. That mirrors what the UI already does — Workflow
- * renders `showBulkEdit={false}`, and Expense shows Cover only on the Unpaid CC view — so the
+ * renders `showBulkEdit={false}`, and Expense shows Cover only on CC Transactions / Unpaid CC / To Pay — so the
  * per-page drift stays explicit rather than being silently unified (plan §0.1). `cover` in
  * particular must NOT become available on Income/Workflow; that would be a feature change.
  */

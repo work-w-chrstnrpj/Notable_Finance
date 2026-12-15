@@ -76,6 +76,8 @@ function MassEditModal({
   onApply,
   presetRows,
   showExpensePresets = false,
+  ccPayDisabledReason,
+  pasabuyDisabledReason,
 }: {
   open: boolean;
   title: string;
@@ -90,6 +92,10 @@ function MassEditModal({
   presetRows?: Array<{ fieldKey: string; rawValue: string }>;
   /** Show Bulk CC Pay / Bulk Pasabuy Receive preset buttons in the footer (expense-specific). */
   showExpensePresets?: boolean;
+  /** When set, clicking Bulk CC Pay shows this reason instead of applying it (expense-views/02#AC7). */
+  ccPayDisabledReason?: string;
+  /** When set, clicking Bulk Pasabuy shows this reason instead of applying it (expense-views/02#AC7). */
+  pasabuyDisabledReason?: string;
 }) {
   const [rows, setRows] = useState<RowState[]>(() => [newRow(fields[0]?.key ?? "")]);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -112,6 +118,11 @@ function MassEditModal({
   );
 
   function applyPresetCCPay() {
+    if (ccPayDisabledReason) {
+      setLocalError(ccPayDisabledReason);
+      return;
+    }
+    setLocalError(null);
     setRows([
       { id: newRow("paymentStatus").id, fieldKey: "paymentStatus", rawValue: "Paid" },
       { id: newRow("paidPeriod").id, fieldKey: "paidPeriod", rawValue: "1" },
@@ -120,6 +131,11 @@ function MassEditModal({
   }
 
   function applyPresetPasabuy() {
+    if (pasabuyDisabledReason) {
+      setLocalError(pasabuyDisabledReason);
+      return;
+    }
+    setLocalError(null);
     setRows(pasabuyReceivePreset().map((row) => ({ ...row, id: newRow(row.fieldKey).id })));
   }
 
@@ -311,10 +327,10 @@ function MassEditModal({
           <div style={{ display: "flex", gap: "0.375rem" }}>
             {showExpensePresets && (
               <>
-                <button type="button" className="button button--ghost" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={applyPresetCCPay} disabled={saving}>
+                <button type="button" className="button button--ghost" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={applyPresetCCPay} disabled={saving} title={ccPayDisabledReason}>
                   Bulk CC Pay
                 </button>
-                <button type="button" className="button button--ghost" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={applyPresetPasabuy} disabled={saving}>
+                <button type="button" className="button button--ghost" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={applyPresetPasabuy} disabled={saving} title={pasabuyDisabledReason}>
                   Bulk Pasabuy
                 </button>
               </>

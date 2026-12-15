@@ -104,6 +104,8 @@ See [Money Lent verification](money-lent.md#verification). Run `npm test -- test
 
 `e2e/receivables-pasabuy.spec.ts` exercises the built Electron app against an isolated SQLite profile: focused edits preserve hidden Expense values, Space/Enter toggle checkboxes without opening details, header selection includes both record types, and Bulk Pasabuy settles selected Expense rows through the real preload/main path. No live user profile or Notion workspace is modified.
 
+`e2e/expense-view-actions.spec.ts` checks the Expense view-aware New Expense defaults and the Cover / Bulk CC Pay / Bulk Pasabuy selection rules (expense-views/02) in the built app against an isolated SQLite profile.
+
 Verified 2026-10-30: 383 Vitest tests passed (7 skipped) and all 47 Electron tests passed. Live Notion acceptance remains separate.
 
 ### Money Lent category-picker and repayment UI regression

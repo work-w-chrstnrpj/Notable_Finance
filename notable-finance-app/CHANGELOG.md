@@ -5,6 +5,27 @@ All notable changes to the **Notable Finance desktop app** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - 2026-12-15
+
+Expense views now set up New Expense for you, and Cover and the bulk presets explain themselves when they can't be used.
+
+### Added
+
+- **New Expense starts with what the view is about.**
+  - **Daily:** Purchase Date is the day you are viewing, not today.
+  - **CC Transactions:** only credit accounts are listed.
+  - **CC Transactions, Installments and Pasabuy:** the account starts on the first credit account. An account chosen in Filters wins.
+  - **Pasabuy:** the category starts on Pasabuy.
+  - **Installments:** Payment Status starts on Installment.
+- **New Income in the Daily view** starts on the day you are viewing.
+- **Cover the expenses is available in To Pay**, under the same rules as CC Transactions.
+- **Create & Cover pre-fills Payment Amount** with the total Installment Amount of the selected expenses. An expense with no period count adds its gross price. The amount stays editable.
+
+### Changed
+
+- **Cover works one card at a time.** It opens only when every selected expense is on the same credit account. The Cover window lists only that card's CC Payments, and a new payment is created on that card.
+- **Blocked actions tell you why.** Clicking Cover with expenses on different accounts, or on a non-credit account, shows a notice with the reason. In Edit, Bulk CC Pay needs every selected expense on a credit account, and Bulk Pasabuy needs every selected expense in the Pasabuy category. Each says so when you click it.
+
 ## [3.2.3] - 2026-12-08
 
 Fixes loan terms that never reached Notion.

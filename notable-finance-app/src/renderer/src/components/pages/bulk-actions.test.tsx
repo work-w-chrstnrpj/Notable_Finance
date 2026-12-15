@@ -37,7 +37,7 @@ const expenseRecord = {
   ccLinkPaymentReceiptId: null
 };
 
-async function renderExpenseAndSelectRow(viewMode: "Monthly" | "Unpaid CC" = "Monthly") {
+async function renderExpenseAndSelectRow(viewMode: "Monthly" | "Unpaid CC" = "Monthly", record = expenseRecord) {
   renderPage(<ExpensePage viewMode={viewMode} onViewModeChange={vi.fn()} selectedDate="2026-07-15" />, {
     apiOverrides: {
       accounts: { list: vi.fn(async () => (ok([account, ccAccount]))) },
@@ -46,8 +46,8 @@ async function renderExpenseAndSelectRow(viewMode: "Monthly" | "Unpaid CC" = "Mo
         expense: vi.fn(async () => (ok([category])))
       },
       expenses: {
-        list: vi.fn(async () => (ok([expenseRecord]))),
-        create: vi.fn(async () => (ok({ ...expenseRecord, id: "exp-copy" })))
+        list: vi.fn(async () => (ok([record]))),
+        create: vi.fn(async () => (ok({ ...record, id: "exp-copy" })))
       },
       incomes: { list: vi.fn(async () => (ok([]))) }
     }
@@ -112,7 +112,8 @@ describe("Expense bulk actions", () => {
   });
 
   it("cover is only available on the Unpaid CC view", async () => {
-    await renderExpenseAndSelectRow("Unpaid CC");
+    // expense-views/02#AC4: Cover needs the selection on a credit account.
+    await renderExpenseAndSelectRow("Unpaid CC", { ...expenseRecord, accountId: ccAccount.id });
 
     fireEvent.click(screen.getByRole("button", { name: /Cover the expense/i }));
     expect(await screen.findByText("Cover 1 Expense")).toBeInTheDocument();

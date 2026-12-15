@@ -230,7 +230,8 @@ function IncomePage({
       recordId != null
         ? visibleIncomeRecords.find((r) => r.id === recordId)
         : undefined;
-    form.loadRecord(record);
+    // Daily's New Income starts on the day being viewed, not today (expense-views/02#AC10).
+    form.loadRecord(record, viewMode === "Daily" ? selectedDate : "");
     setEditing(mode === "new"); // new starts editable; edit starts read-only
     setSaveError(null);
     setModal({ mode, title });

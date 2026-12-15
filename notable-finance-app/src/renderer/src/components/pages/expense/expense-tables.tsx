@@ -29,7 +29,7 @@ export interface ExpenseTableConfig {
   headers: string[];
   buildRow: (record: ExpenseRecord) => ReactNode[];
   buildFooter: () => ReactNode[][];
-  /** Only the Unpaid CC view offers "Cover the expense". */
+  /** CC Transactions, Unpaid CC and To Pay offer "Cover the expense" (expense-views/02#AC6). */
   showBulkCover?: boolean;
 }
 
@@ -256,6 +256,8 @@ function baseExpenseTableConfig(
       return unpaidCcConfig(ctx);
     case "Installments":
       return installmentsConfig(ctx);
+    case "To pay":
+      return { ...defaultConfig(ctx), showBulkCover: true };
     default:
       return defaultConfig(ctx);
   }

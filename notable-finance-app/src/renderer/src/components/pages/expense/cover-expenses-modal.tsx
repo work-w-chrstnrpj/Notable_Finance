@@ -12,11 +12,20 @@ import type { IncomeRecord } from "@/types/finance";
 function CoverExpensesModal({
   open,
   selectedExpenseIds,
+  ccAccountId,
+  suggestedAmount,
   onClose,
   onCovered,
 }: {
   open: boolean;
   selectedExpenseIds: string[];
+  /**
+   * The credit account every selected expense shares (expense-views/02#AC5). Only that
+   * account's CC Payments are offered, and a new one is created on it.
+   */
+  ccAccountId: string;
+  /** Pre-filled Payment Amount for a new CC Payment: the selection's summed installments (AC8). */
+  suggestedAmount: number;
   onClose: () => void;
   onCovered: () => void;
 }) {
@@ -29,7 +38,6 @@ function CoverExpensesModal({
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newName, setNewName] = useState("CC Payment — ");
   const [newDate, setNewDate] = useState(() => todayIso());
-  const [newCcAccountId, setNewCcAccountId] = useState("");
   const [newPayerAccountId, setNewPayerAccountId] = useState("");
   const [newAmount, setNewAmount] = useState("");
 
@@ -41,10 +49,12 @@ function CoverExpensesModal({
     setCcPayments([]);
     setSelectedCcPaymentId("");
     setShowCreateForm(false);
+    setNewAmount(suggestedAmount > 0 ? suggestedAmount.toFixed(2) : "");
     creditCardPaymentsApi.list({}).then((res) => {
       if (!active) return;
       if (res.success) {
-        setCcPayments(res.data.filter((r) => !r.deleted && !r.name?.includes("[Deleted:")));
+        setCcPayments(res.data.filter((r) =>
+          !r.deleted && !r.name?.includes("[Deleted:") && r.accountId === ccAccountId));
       } else {
         setError("Failed to load CC Payment records.");
       }
@@ -54,7 +64,9 @@ function CoverExpensesModal({
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [open]);
+    // suggestedAmount is read once per opening so the user's own edit is never overwritten.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ccAccountId]);
 
   async function handleCover() {
     if (!selectedCcPaymentId) {
@@ -80,7 +92,7 @@ function CoverExpensesModal({
   }
 
   async function handleCreateAndCover() {
-    if (!newName.trim() || !newDate || !newCcAccountId) {
+    if (!newName.trim() || !newDate || !ccAccountId) {
       setError("Name, Date, and CC Account are required.");
       return;
     }
@@ -91,7 +103,7 @@ function CoverExpensesModal({
         name: newName.trim(),
         date: newDate,
         grossIncome: parseNumberInput(newAmount),
-        accountId: newCcAccountId,
+        accountId: ccAccountId,
         transactedAccountId: newPayerAccountId || null,
         ccPaymentCoveredIds: selectedExpenseIds,
         // Category is set server-side via the workflow view parameter
@@ -160,7 +172,7 @@ function CoverExpensesModal({
                     {loading ? (
                       <p style={{ color: "var(--ink-muted)", fontSize: "0.8125rem" }}>Loading CC Payment records...</p>
                     ) : ccPayments.length === 0 ? (
-                      <p style={{ color: "var(--ink-muted)", fontSize: "0.8125rem" }}>No CC Payment records found.</p>
+                      <p style={{ color: "var(--ink-muted)", fontSize: "0.8125rem" }}>No CC Payment records for this card yet.</p>
                     ) : (
                       <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: "1px" }}>
                         {ccPayments.map((cp) => {
@@ -207,9 +219,9 @@ function CoverExpensesModal({
                   <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
                 </Field>
                 <Field label="CC Account" required>
-                  <select value={newCcAccountId} onChange={(e) => setNewCcAccountId(e.target.value)}>
-                    <option value="">— Select —</option>
-                    {creditActiveAccounts.map((a) => (
+                  {/* Fixed to the selection's shared credit account (expense-views/02#AC5). */}
+                  <select value={ccAccountId} disabled>
+                    {creditActiveAccounts.filter((a) => a.id === ccAccountId).map((a) => (
                       <option key={a.id} value={a.id}>{a.name}</option>
                     ))}
                   </select>

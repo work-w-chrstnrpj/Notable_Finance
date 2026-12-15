@@ -152,7 +152,7 @@ function DataTable({
   /** Array of record IDs, parallel to `rows`. Used for ID-based selection/disable. */
   recordIds?: string[];
   showBulkPrint?: boolean;
-  /** Show the "Cover the expense" button in the bulk toolbar (Unpaid CC view). */
+  /** Show the "Cover the expense" button in the bulk toolbar (CC Transactions, Unpaid CC, To Pay). */
   showBulkCover?: boolean;
   /** Soft Delete / Hard Delete label for the selection toolbar. */
   bulkDeleteLabel?: string;
