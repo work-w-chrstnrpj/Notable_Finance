@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-finish="glass">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accounts as cards — prototype</title>
+<!--
+  THROWAWAY PROTOTYPE (not app code). Question it answers: what should the Accounts
+  "Cards" view look like on desktop once each account is drawn as a real payment card?
+  Mock data only. Field names mirror AccountDto; `network` and `last4` are NOT in the
+  app yet (network exists in Notion as "Payment Network"; last4 is a proposal).
+-->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/Inter-400-normal-latin.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/Inter-500-normal-latin.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/Inter-600-normal-latin.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/Inter-700-normal-latin.woff2) format("woff2")}
+@font-face{font-family:"DM Mono";font-weight:400;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/DMMono-400-normal-latin.woff2) format("woff2")}
+@font-face{font-family:"DM Mono";font-weight:500;src:url(../../notable-finance-app/src/renderer/src/assets/fonts/DMMono-500-normal-latin.woff2) format("woff2")}
+
+:root{
+  --bg:#fafaf9;--surface:#fff;--surface-muted:#f2f1ee;--ink:#1c1917;--ink-soft:#44403c;--ink-muted:#79716b;
+  --line:rgba(28,25,23,.09);--line-strong:rgba(28,25,23,.14);--blue:#5b6cf9;--blue-soft:rgba(91,108,249,.1);
+  --green:#0d9488;--amber:#d97706;--rose:#e11d48;
+  --shadow:0 18px 40px rgba(28,25,23,.08);
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;--font-mono:"DM Mono",ui-monospace,monospace;
+  --page-glow:radial-gradient(900px 500px at 85% -10%,rgba(91,108,249,.10),transparent 60%),radial-gradient(700px 400px at -5% 20%,rgba(13,148,136,.07),transparent 60%);
+}
+[data-theme=dark]{
+  --bg:#0e0e11;--surface:#17171b;--surface-muted:#1f1f25;--ink:#f4f3f1;--ink-soft:#c9c6c2;--ink-muted:#8d8983;
+  --line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.14);--blue-soft:rgba(91,108,249,.18);
+  --shadow:0 18px 40px rgba(0,0,0,.45);
+  --page-glow:radial-gradient(900px 500px at 85% -10%,rgba(91,108,249,.18),transparent 60%),radial-gradient(700px 400px at -5% 20%,rgba(13,148,136,.10),transparent 60%);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 var(--font-body);color:var(--ink);background:var(--bg) var(--page-glow) fixed;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* ───────── page chrome ───────── */
+.page{max-width:1280px;margin:0 auto;padding:28px 32px 80px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.head p{margin:2px 0 0;color:var(--ink-muted)}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--surface-muted);border:1px solid var(--line)}
+.seg button{border:0;background:transparent;padding:6px 13px;border-radius:8px;color:var(--ink-muted);font-weight:500;font-size:13px;transition:.15s}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-muted);font-weight:600}
+
+/* summary strip */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 26px}
+.stat{padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.stat .v{font-size:22px;font-weight:500;margin-top:4px;letter-spacing:-.01em}
+.stat .s{font-size:12px;color:var(--ink-muted);margin-top:2px}
+.bar{height:6px;border-radius:99px;background:var(--surface-muted);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:inherit;background:var(--c,var(--green))}
+
+h2.sec{display:flex;align-items:center;gap:10px;margin:30px 0 14px;font-size:15px;font-weight:600}
+h2.sec small{font-weight:500;color:var(--ink-muted);font-size:12px}
+h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ───────── grid view ───────── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:26px 24px}
+.tile{display:flex;flex-direction:column;gap:12px;min-width:0}
+.meta{padding:0 4px;display:grid;gap:8px}
+.meta .line{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink-muted)}
+.meta .line b{color:var(--ink);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--surface-muted);color:var(--ink-soft)}
+.pill.warn{background:rgba(217,119,6,.14);color:var(--amber)}
+.pill.bad{background:rgba(225,29,72,.13);color:var(--rose)}
+.pill.ok{background:rgba(13,148,136,.13);color:var(--green)}
+.pill.ghost{background:transparent;border:1px dashed var(--line-strong);color:var(--ink-muted)}
+
+/* ───────── THE CARD ───────── */
+.cardwrap{container-type:inline-size;width:100%;aspect-ratio:1.586;position:relative}
+.tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);transition:transform .35s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.tilt.live{transition:transform .06s linear}
+.flipper{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.8,.2,1)}
+.flipped .flipper{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:6.2cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:var(--ink-on,#fff);
+  background:linear-gradient(135deg,var(--c1),var(--c2));
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 22px 40px -14px var(--glow,rgba(0,0,0,.45)),0 6px 14px rgba(0,0,0,.18);
+  isolation:isolate}
+.face.back{transform:rotateY(180deg)}
+/* finishes */
+.face::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+[data-finish=glass] .face.front::before{background:
+  radial-gradient(60% 90% at 105% -10%,rgba(255,255,255,.38),transparent 60%),
+  radial-gradient(50% 70% at -10% 115%,rgba(255,255,255,.20),transparent 60%),
+  radial-gradient(35% 50% at 80% 90%,var(--c3,transparent),transparent 70%)}
+[data-finish=glass] .face{outline:1px solid rgba(255,255,255,.22);outline-offset:-1px}
+[data-finish=metal] .face.front{background:
+  repeating-linear-gradient(100deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.05) 1px 3px),
+  linear-gradient(135deg,var(--c1),var(--c2))}
+[data-finish=metal] .face.front::before{background:conic-gradient(from 210deg at 30% 120%,transparent 0 20%,rgba(255,255,255,.22) 28%,transparent 38%,rgba(255,255,255,.12) 62%,transparent 75%)}
+[data-finish=matte] .face{background:var(--c1)}
+[data-finish=matte] .face.front::before{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.14))}
+/* grain */
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+.glare{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.34),transparent 42%);mix-blend-mode:soft-light}
+.cardwrap:hover .glare{opacity:1}
+
+.fc{position:absolute;inset:0;padding:6.4cqw 6.8cqw;display:flex;flex-direction:column;z-index:2}
+.fc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:3cqw}
+.fc .nm{font-size:5.2cqw;font-weight:600;letter-spacing:-.01em;line-height:1.15;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.fc .ty{font-size:3.3cqw;opacity:.72;margin-top:.8cqw;font-weight:500}
+.fc .cl{width:6.6cqw;height:6.6cqw;opacity:.85;flex:none}
+.fc .mid{display:flex;align-items:center;gap:4cqw;margin-top:4.4cqw}
+.chip{width:13cqw;height:10cqw;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+.fc .owed{margin-left:auto;text-align:right}
+.fc .owed .k{font-size:2.9cqw;text-transform:uppercase;letter-spacing:.12em;opacity:.7;font-weight:600}
+.fc .owed .v{font-size:7.6cqw;font-weight:500;letter-spacing:-.02em;line-height:1.05;margin-top:.6cqw;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+.fc .bot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between}
+.fc .pan{font-family:var(--font-mono);font-size:4.5cqw;letter-spacing:.14em;opacity:.92;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.fc .hold{font-size:2.9cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin-top:1.4cqw;font-weight:500}
+.net{height:9cqw;display:flex;align-items:center;justify-content:flex-end;min-width:14cqw}
+.net svg{height:100%;width:auto;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.nonet{font-size:2.8cqw;letter-spacing:.06em;border:1px dashed currentColor;padding:1.2cqw 2.4cqw;border-radius:99px;opacity:.8;font-weight:600}
+.plain .chip,.plain .cl{display:none}
+.plain .glyph{width:11cqw;height:11cqw;border-radius:3.4cqw;background:rgba(255,255,255,.16);display:grid;place-items:center;border:1px solid rgba(255,255,255,.22)}
+.plain .glyph svg{width:6cqw;height:6cqw}
+.glyph{display:none}.plain .glyph{display:grid}
+/* back */
+.mag{position:absolute;left:0;right:0;top:9cqw;height:11cqw;background:linear-gradient(#0b0b0d,#222);z-index:2}
+.bc{position:absolute;inset:0;padding:23cqw 6.8cqw 5cqw;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:3.2cqw 5cqw;align-content:start}
+.bc div .k{font-size:2.7cqw;text-transform:uppercase;letter-spacing:.1em;opacity:.65;font-weight:600}
+.bc div .v{font-size:4.1cqw;font-weight:500;margin-top:.5cqw}
+.bc .hint{grid-column:1/-1;font-size:2.8cqw;opacity:.6;margin-top:1cqw;text-align:center}
+
+/* buttons / modal / table */
+.btn{padding:7px 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font-weight:500;font-size:13px;transition:.15s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{color:#fff;filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.seg.proto{opacity:.65}
+.scrim{position:fixed;inset:0;background:rgba(10,10,14,.5);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:50;padding:24px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(720px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.35);padding:24px 26px}
+.modal h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.modal .sub{color:var(--ink-muted);margin-bottom:18px}
+.modal .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.opt{border:2px solid var(--line);border-radius:16px;padding:12px;background:var(--surface-muted);text-align:left;transition:.15s}
+.opt[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.opt b{display:block;margin-top:10px;font-weight:600}.opt small{color:var(--ink-muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fields label{display:grid;gap:5px;font-size:12px;color:var(--ink-muted);font-weight:600}
+.fields input,.fields select{padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 0 0 1px var(--line-strong) inset;position:relative}
+.sw[aria-pressed=true]{border-color:var(--surface);box-shadow:0 0 0 2px var(--blue)}
+.sw.auto{background:var(--surface-muted);display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink-muted);width:auto;padding:0 12px;border-radius:99px}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}.crow .acc{min-width:230px}.crow .swatches{justify-content:flex-end;flex-wrap:nowrap;gap:5px}.crow .sw{flex:none;width:20px;height:20px}.modal:has(.crow){width:min(860px,100%)}.sw{width:24px;height:24px}.sw[data-name]::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--bg);font:600 12px/1.2 var(--font-body);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:5}
+.sw[data-name]::before{content:"";position:absolute;bottom:calc(100% + 3px);left:50%;transform:translate(-50%,4px);border:5px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:5}
+.sw[data-name]:hover::after,.sw[data-name]:hover::before,.sw[data-name]:focus-visible::after,.sw[data-name]:focus-visible::before{opacity:1;transform:translate(-50%,0)}
+.sw:hover{transform:scale(1.12)}
+.addgrid{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:start}
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-muted)}
+.tbl td{padding:12px 14px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}.tbl tfoot td{font-weight:600;background:var(--surface-muted)}
+.tbl .r{text-align:right}
+.acc{display:flex;align-items:center;gap:10px}.acc i{width:26px;height:18px;border-radius:5px;background:linear-gradient(135deg,var(--a),var(--b))}
+.neg{color:var(--rose)}
+
+/* ───────── wallet: picker rail + one hero card ───────── */
+.wallet{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.rail{grid-template-columns:minmax(0,1fr);position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:2px 4px 2px 2px;display:grid;gap:6px;align-content:start}
+.rail .group{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-muted);font-weight:600;margin:12px 6px 2px}
+.rail .group:first-child{margin-top:0}
+.ri{display:grid;grid-template-columns:48px minmax(0,1fr) 86px;gap:12px;align-items:center;padding:9px 10px;border-radius:14px;border:1px solid transparent;background:transparent;text-align:left;width:100%;transition:background .15s,border-color .15s,transform .15s}
+.ri:hover{background:var(--surface);border-color:var(--line)}
+.ri[aria-selected=true]{background:var(--surface);border-color:var(--line-strong);box-shadow:var(--shadow),0 0 0 2px var(--a) inset}
+.ri .th{width:48px;height:31px;border-radius:6px;background:linear-gradient(135deg,var(--a),var(--b));position:relative;box-shadow:0 3px 8px -2px var(--a);overflow:hidden}
+.ri .th::before{content:"";position:absolute;left:5px;top:10px;width:9px;height:7px;border-radius:2px;background:linear-gradient(135deg,#f6e7a6,#b58a2c)}
+.ri .th::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 110% -10%,rgba(255,255,255,.4),transparent 60%)}
+.ri>span{min-width:0}.ri .n{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .s{font-size:12px;color:var(--ink-muted);margin-top:1px}
+.ri .amt{font-size:12.5px;text-align:right;white-space:nowrap}
+.ri .bar{height:3px;margin-top:5px}
+.hero{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:30px;align-items:center;animation:rise .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.hero .kv{grid-template-columns:1fr 1fr}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 28px;box-shadow:var(--shadow);min-height:540px}
+.panel .ph{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.panel h3{margin:0;font-size:22px;letter-spacing:-.02em}
+.panel .sub{color:var(--ink-muted);margin-top:2px}
+.ringrow{display:grid;grid-template-columns:150px 1fr;gap:26px;align-items:center;margin:26px 0 22px}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-size:28px;font-weight:500}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+.kv .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-muted);font-weight:600}
+.kv .v{font-size:17px;margin-top:2px}
+.kv .big .v{font-size:26px;letter-spacing:-.02em}
+.tx{margin-top:8px;border-top:1px solid var(--line)}
+.tx li{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx ul{margin:0;padding:0}
+.tx .dot{width:32px;height:32px;border-radius:10px;background:var(--surface-muted);display:grid;place-items:center;font-size:15px}
+.tx .t{flex:1}.tx .t small{display:block;color:var(--ink-muted);font-size:12px}
+.spark{width:100%;height:56px;margin:6px 0 2px}
+
+/* ───────── decisions note ───────── */
+details.notes{margin-top:44px;border:1px dashed var(--line-strong);border-radius:14px;padding:14px 18px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+details.notes summary{cursor:pointer;font-weight:600}
+details.notes ul{margin:10px 0 0;padding-left:18px;color:var(--ink-soft)}
+details.notes li{margin:5px 0}
+
+@media (max-width:760px){.addgrid,.opts,.hero{grid-template-columns:1fr}}
+@media (max-width:980px){.summary{grid-template-columns:1fr 1fr}.wallet{grid-template-columns:1fr}.stack{position:static}}
+@media (prefers-reduced-motion:reduce){.tilt,.flipper,.stack .item{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div>
+      <h1>Accounts</h1>
+      <p>Prototype · every account drawn as a real card. Hover to tilt, click a card to flip it.</p>
+    </div>
+    <div class="row">
+      <div class="seg" id="segLayout" aria-label="Account view">
+        <button data-v="table" aria-pressed="false">Table</button>
+        <button data-v="grid" aria-pressed="true">Cards</button>
+        <button data-v="wallet" aria-pressed="false">Wallet</button>
+      </div>
+      <button class="btn ghost" id="btnSettings" title="In the real app this lives in Settings">⚙ Settings</button>
+      <div class="seg proto" id="segTheme" title="Prototype helper only — the app already has dark mode">
+        <button data-v="light" aria-pressed="true">Light</button>
+        <button data-v="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:4px">
+    <div class="seg" id="segScope">
+      <button data-v="all" aria-pressed="true">All Accounts</button>
+      <button data-v="standard" aria-pressed="false">Accounts</button>
+      <button data-v="credit" aria-pressed="false">Credit Accounts</button>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <div id="view"></div>
+
+  <details class="notes">
+    <summary>What this prototype surfaces (decisions for the real ticket)</summary>
+    <ul>
+      <li><b>Views:</b> Table (unchanged) · Cards (replaces today's Cards view) · Wallet. Card finish (Glass / Metal / Matte) is a Settings option, shown here under “⚙ Settings”.</li>
+      <li><b>Card color:</b> explicit “Card Color” wins; otherwise Auto = a deterministic pick from a 18-colour curated palette that no other card is using (Cash is always Graphite). Try “+ Add account” to see it choose live.</li>
+      <li><b>Accounts are created and removed in Notion only</b> (ADR-0011), so there is no add or delete here.</li>
+      <li><b>Payment Network</b> is a Notion Select not yet in the app's data model; the real work adds it to the schema, Notion mapping and sync. Accounts without one show “Set network”.</li>
+      <li><b>Network logos</b> are stand-in marks; official marks need brand assets and usage rules.</li>
+      <li><b>Last 4 digits</b> are mock (no field today); optional property, else “•••• ••••”.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+/* ───────── mock data (shape mirrors AccountDto; network/last4/holder are proposals) ───────── */
+const TODAY = new Date();
+const accounts = [
+  {id:1,name:"RCBC Gold Mastercard",type:"Credit Account",network:"Mastercard",last4:"4821",limit:1924000,avail:1838866.99,billing:12,due:27,paid:412000,spent:497133.01,fee:3500,points:18420,color:"Blue"},
+  {id:2,name:"RCBC Visa Flex Gold",type:"Credit Account",network:"Visa",last4:"7730",limit:462000,avail:329312.75,billing:26,due:11,paid:98000,spent:230687.25,fee:2500,points:6310,color:"Gold"},
+  {id:3,name:"RCBC Zalora",type:"Credit Account",network:"Mastercard",last4:"1156",limit:300000,avail:180891.73,billing:20,due:5,paid:54000,spent:173108.27,fee:0,points:2210,color:"Black"},
+  {id:4,name:"BDO Visa Platinum",type:"Credit Account",network:"Visa",last4:"9042",limit:850000,avail:612400,billing:3,due:20,paid:301000,spent:539600,fee:4000,points:41230,color:"Navy"},
+  {id:5,name:"BPI Amex Blue",type:"Credit Account",network:"Amex",last4:"3005",limit:400000,avail:358250,billing:9,due:30,paid:76000,spent:117750,fee:5000,points:9120,color:"Sky"},
+  {id:6,name:"UnionBank Rewards",type:"Credit Account",network:"UnionPay",last4:"6618",limit:150000,avail:42800,billing:15,due:2,paid:22000,spent:129200,fee:1500,points:3100,color:"Ruby"},
+  {id:7,name:"Metrobank Travel JCB",type:"Credit Account",network:"JCB",last4:"2284",limit:250000,avail:250000,billing:6,due:23,paid:0,spent:0,fee:2000,points:0,color:null},
+  {id:8,name:"SPayLater",type:"e-Credit",network:null,limit:60000,avail:51300,billing:1,due:15,paid:12000,spent:20700,color:"Orange"},
+  {id:9,name:"BDO Savings",type:"Savings",network:"Visa",last4:"5510",bal:284310.42,color:null},
+  {id:10,name:"GoTyme Bank",type:"Digital Bank",network:"Mastercard",last4:"0937",bal:48120.5,color:"Teal"},
+  {id:11,name:"GCash",type:"e-Wallet",network:null,bal:6840.25,color:null},
+  {id:12,name:"Cash Wallet",type:"Cash",network:null,bal:3250,color:null},
+];
+/* ───────── card colour: curated palette + deterministic Auto ─────────
+   1. explicit "Card Color" (Notion select, mirrored)  → use it
+   2. otherwise Auto: Cash is always Graphite; everything else starts at a hash of the
+      account name and takes the first palette colour not already used by another card.
+   Same account → same colour every time; a new card never duplicates an existing one
+   until all 12 are taken. Users can always override. */
+const PALETTE = {  // [dark, mid, highlight, text color]
+  Red:["#991b1b","#ef4444","#fecaca"], Orange:["#c2410c","#fb923c","#fed7aa"], Yellow:["#a16207","#facc15","#fef9c3","#1c1917"],
+  Green:["#166534","#22c55e","#bbf7d0"], Forest:["#14532d","#15803d","#86efac"], Teal:["#115e59","#14b8a6","#99f6e4"],
+  Sky:["#0b4f8a","#2a8bd1","#bfe6ff"], Blue:["#1e40af","#3b82f6","#bfdbfe"], Navy:["#0a1a3d","#123a8f","#e0a020"],
+  Purple:["#4c1d95","#8b5cf6","#ddd6fe"], Pink:["#9d174d","#ec4899","#fbcfe8"], Ruby:["#7b1e2b","#c0392b","#f4a259"],
+  Gold:["#744210","#b7791f","#f6d77a"], Brown:["#44250f","#8b5a2b","#e3c9a8"],
+  Black:["#09090b","#27272a","#52525b"], Graphite:["#3f3f46","#71717a","#d4d4d8"], Silver:["#9ca3af","#e5e7eb","#ffffff","#1c1917"], White:["#e7e5e4","#fafaf9","#ffffff","#1c1917"],
+};
+const AUTO_ORDER = Object.keys(PALETTE).filter(k=>!["Black","Graphite","Silver","White"].includes(k));
+const hash = s => [...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+function autoName(a, pool=accounts){
+  if(a.type==="Cash") return "Graphite";
+  const used = new Set(pool.filter(x=>x!==a&&x.color).map(x=>x.color));
+  const start = hash(a.name)%AUTO_ORDER.length;
+  for(let i=0;i<AUTO_ORDER.length;i++){const n=AUTO_ORDER[(start+i)%AUTO_ORDER.length];if(!used.has(n))return n}
+  return AUTO_ORDER[start];
+}
+const colorName = a => a.color || autoName(a);
+const colorOf = a => PALETTE[colorName(a)];
+const isCredit = a =>["Credit Account","e-Credit","BNPL"].includes(a.type);
+const owed = a => a.limit - a.avail;
+const util = a => owed(a) / a.limit;
+const peso = (n,o={}) => "₱" + Number(n).toLocaleString("en-PH",{minimumFractionDigits:o.nodec?0:2,maximumFractionDigits:o.nodec?0:2});
+function daysUntil(day){const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),day);if(d<new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()))d.setMonth(d.getMonth()+1);return Math.round((d-new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()))/864e5)}
+function dueDate(day){const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),day);if(d<new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()))d.setMonth(d.getMonth()+1);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+const utilColor = u => u>=.7?"var(--rose)":u>=.3?"var(--amber)":"var(--green)";
+function duePill(a){const n=daysUntil(a.due);const cls=n<=3?"bad":n<=7?"warn":"";const t=n===0?"Due today":n===1?"Due tomorrow":`Due in ${n} days`;return `<span class="pill ${cls}">${t} · ${dueDate(a.due)}</span>`}
+
+/* ───────── network marks (simplified stand-ins) ───────── */
+const NET = {
+  Visa:`<svg viewBox="0 0 90 30"><text x="45" y="25" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-style="italic" font-size="30" letter-spacing="-1" fill="currentColor">VISA</text></svg>`,
+  Mastercard:`<svg viewBox="0 0 60 38"><circle cx="21" cy="19" r="17" fill="#eb001b"/><circle cx="39" cy="19" r="17" fill="#f79e1b"/><path d="M30 5.4a17 17 0 0 1 0 27.2 17 17 0 0 1 0-27.2z" fill="#ff5f00"/></svg>`,
+  Amex:`<svg viewBox="0 0 64 44"><rect width="64" height="44" rx="6" fill="#2e77bb"/><text x="32" y="19" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="11" fill="#fff" letter-spacing=".5">AMERICAN</text><text x="32" y="33" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="11" fill="#fff" letter-spacing=".5">EXPRESS</text></svg>`,
+  JCB:`<svg viewBox="0 0 66 40"><rect x="0" width="20" height="40" rx="6" fill="#0e4c92"/><rect x="23" width="20" height="40" rx="6" fill="#d8232a"/><rect x="46" width="20" height="40" rx="6" fill="#0a8a3c"/><text x="10" y="25" text-anchor="middle" font-family="Inter" font-weight="800" font-size="13" fill="#fff">J</text><text x="33" y="25" text-anchor="middle" font-family="Inter" font-weight="800" font-size="13" fill="#fff">C</text><text x="56" y="25" text-anchor="middle" font-family="Inter" font-weight="800" font-size="13" fill="#fff">B</text></svg>`,
+  UnionPay:`<svg viewBox="0 0 70 40"><path d="M10 0h18l-8 40H2z" fill="#d6212f"/><path d="M26 0h20L38 40H18z" fill="#0f4f8f"/><path d="M44 0h16l-8 40H36z" fill="#0b8a76"/><text x="31" y="25" text-anchor="middle" font-family="Inter" font-weight="800" font-size="9" fill="#fff">UnionPay</text></svg>`,
+};
+const CHIP = `<svg class="chip" viewBox="0 0 52 40"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7a6"/><stop offset=".5" stop-color="#d9b552"/><stop offset="1" stop-color="#b58a2c"/></linearGradient></defs><rect width="52" height="40" rx="8" fill="url(#g)"/><g stroke="#8a6a1e" stroke-opacity=".7" stroke-width="1" fill="none"><path d="M0 14h14M0 26h14M38 14h14M38 26h14M14 0v40M38 0v40M14 20h24"/><rect x="14" y="10" width="24" height="20" rx="5"/></g></svg>`;
+const CLESS = `<svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 8.5a6 6 0 0 1 0 7"/><path d="M11 6a10 10 0 0 1 0 12"/><path d="M15 3.5a14 14 0 0 1 0 17"/></svg>`;
+const GLYPH = {Cash:"M2 7h20v10H2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z","e-Wallet":"M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01","Savings":"M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7","Digital Bank":"M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01","e-Credit":"M2 5h20v14H2zM2 10h20"};
+const glyph = a => `<span class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${GLYPH[a.type]||GLYPH.Cash}"/></svg></span>`;
+
+/* ───────── card renderer ───────── */
+function cardHTML(a,{flippable=true}={}){
+  const [c1,c2,c3,ink]=colorOf(a), plain=!a.network && !isCredit(a) ;
+  const credit=isCredit(a);
+  const big = credit ? `<div class="k">Amount owed</div><div class="v num">${peso(owed(a))}</div>` : `<div class="k">Balance</div><div class="v num">${peso(a.bal)}</div>`;
+  const netEl = a.network ? `<div class="net" title="${a.network}">${NET[a.network]}</div>` : `<div class="nonet">+ Set network</div>`;
+  const pan = a.last4 ? `•••• ${a.last4}` : "•••• ••••";
+  const back = credit ? `
+    <div><div class="k">Credit limit</div><div class="v num">${peso(a.limit,{nodec:1})}</div></div>
+    <div><div class="k">Available</div><div class="v num">${peso(a.avail)}</div></div>
+    <div><div class="k">Payments made</div><div class="v num">${peso(a.paid,{nodec:1})}</div></div>
+    <div><div class="k">Purchases</div><div class="v num">${peso(a.spent,{nodec:1})}</div></div>
+    <div><div class="k">Billing / Due</div><div class="v num">${a.billing}th / ${a.due}th</div></div>
+    <div><div class="k">${a.points!=null?"Points":"Annual fee"}</div><div class="v num">${a.points!=null?a.points.toLocaleString():peso(a.fee||0,{nodec:1})}</div></div>
+    <div class="hint">Click to flip back · double-click to open details</div>` : `
+    <div><div class="k">Balance</div><div class="v num">${peso(a.bal)}</div></div>
+    <div><div class="k">Type</div><div class="v">${a.type}</div></div>
+    <div class="hint">Click to flip back · double-click to open details</div>`;
+  return `<div class="cardwrap ${flippable?"":"noflip"}" data-id="${a.id}" style="--c1:${c1};--c2:${c2};--c3:${c3};--glow:${c1}aa;--ink-on:${ink||"#fff"}">
+    <div class="tilt"><div class="flipper">
+      <div class="face front ${plain?"plain":""}"><div class="fc">
+        <div class="top"><div><div class="nm">${a.name}</div><div class="ty">${a.type}</div></div>${credit||a.network?CLESS:""}${plain?glyph(a):""}</div>
+        <div class="mid">${CHIP}<div class="owed">${big}</div></div>
+        <div class="bot"><div><div class="pan">${pan}</div><div class="hold">Christian Paje</div></div>${netEl}</div>
+      </div><div class="glare"></div></div>
+      <div class="face back"><div class="mag"></div><div class="bc">${back}</div><div class="glare"></div></div>
+    </div></div>
+  </div>`;
+}
+function metaHTML(a){
+  if(isCredit(a)){const u=util(a);return `<div class="meta">
+    <div class="line"><span class="num"><b>${Math.round(u*100)}%</b> used</span><span>${peso(a.avail)} available of ${peso(a.limit,{nodec:1,})}</span></div>
+    <div class="bar" style="--c:${utilColor(u)}"><i style="width:${Math.max(2,u*100)}%"></i></div>
+    <div class="line">${duePill(a)}<span>Billing ${a.billing}th</span></div></div>`}
+  return `<div class="meta"><div class="line"><span>${a.type}</span><span>${a.network?a.network+" debit":""}${a.network?"":'<span class="pill ghost">No network</span>'}</span></div></div>`;
+}
+
+/* ───────── layouts ───────── */
+let state={layout:"grid",scope:"all",sel:1};
+const scoped = () => accounts.filter(a => state.scope==="all"?true:state.scope==="credit"?isCredit(a):!isCredit(a));
+const groups = list => [["Credit",list.filter(isCredit)],["Debit & savings",list.filter(a=>!isCredit(a)&&a.network)],["Wallets & cash",list.filter(a=>!isCredit(a)&&!a.network)]].filter(g=>g[1].length);
+
+function renderSummary(){
+  const cr=accounts.filter(isCredit), owedT=cr.reduce((s,a)=>s+owed(a),0), limT=cr.reduce((s,a)=>s+a.limit,0), cash=accounts.filter(a=>!isCredit(a)).reduce((s,a)=>s+a.bal,0);
+  const u=owedT/limT, soon=cr.map(a=>({a,n:daysUntil(a.due)})).sort((x,y)=>x.n-y.n)[0];
+  document.getElementById("summary").innerHTML=`
+   <div class="stat"><div class="lbl">Total cash flow</div><div class="v num">${peso(cash)}</div><div class="s">${accounts.filter(a=>!isCredit(a)).length} non-credit accounts</div></div>
+   <div class="stat"><div class="lbl">Total owed on credit</div><div class="v num">${peso(owedT)}</div><div class="s">across ${cr.length} cards</div></div>
+   <div class="stat"><div class="lbl">Overall utilization</div><div class="v num">${(u*100).toFixed(1)}%</div><div class="bar" style="margin-top:9px;--c:${utilColor(u)}"><i style="width:${u*100}%"></i></div></div>
+   <div class="stat"><div class="lbl">Next payment due</div><div class="v">${soon.a.name}</div><div class="s">${soon.n===0?"today":"in "+soon.n+" days"} · ${dueDate(soon.a.due)}</div></div>`;
+}
+
+function renderGrid(){
+  return groups(scoped()).map(([g,list])=>`<h2 class="sec">${g}<small>${list.length}</small></h2>
+   <div class="grid">${list.map(a=>`<div class="tile">${cardHTML(a)}${metaHTML(a)}</div>`).join("")}</div>`).join("");
+}
+
+function spark(seed){let x=seed*9301,pts=[];for(let i=0;i<24;i++){x=(x*49297+233280)%233280;pts.push(.25+.65*(x/233280))}
+  const w=560,h=56,step=w/(pts.length-1);const d=pts.map((p,i)=>`${i?"L":"M"}${(i*step).toFixed(1)},${(h-p*h).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".25"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w},${h} L0,${h}Z" fill="url(#sf)"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const MERCH=[["🛒","SM Supermarket","Groceries",-3420.5],["☕","Starbucks","Dining",-385],["🚕","Grab","Transport",-268],["🛍️","Zalora","Shopping",-4890],["💡","Meralco","Utilities",-6120.75],["🍜","Ramen Nagi","Dining",-1240]];
+function renderDetail(a){
+  const credit=isCredit(a), u=credit?util(a):0, C=2*Math.PI*44;
+  const ring = credit ? `<div class="ring" style="width:110px;height:110px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--surface-muted)" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${utilColor(u)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*u} ${C}"/></svg><div class="c"><b class="num" style="font-size:22px">${Math.round(u*100)}%</b><span class="lbl">used</span></div></div>` : "";
+  const kv = credit ? `
+    <div class="big"><div class="k">Amount owed</div><div class="v num">${peso(owed(a))}</div></div>
+    <div class="big"><div class="k">Available</div><div class="v num">${peso(a.avail)}</div></div>
+    <div><div class="k">Credit limit</div><div class="v num">${peso(a.limit,{nodec:1})}</div></div>
+    <div><div class="k">Next due</div><div class="v">${duePill(a)}</div></div>
+    <div><div class="k">Payments made</div><div class="v num">${peso(a.paid,{nodec:1})}</div></div>
+    <div><div class="k">Purchases</div><div class="v num">${peso(a.spent,{nodec:1})}</div></div>` : `
+    <div class="big"><div class="k">Balance</div><div class="v num">${peso(a.bal)}</div></div>
+    <div><div class="k">Payment network</div><div class="v">${a.network||'<span class="pill ghost">Not set</span>'}</div></div>`;
+  const tx=MERCH.slice(0,5).map((m,i)=>`<li><span class="dot">${m[0]}</span><span class="t">${m[1]}<small>${m[2]} · Nov ${24-i*2}</small></span><span class="num">${peso(m[3])}</span></li>`).join("");
+  return `<div class="hero">
+      <div>${cardHTML(a)}</div>
+      <div style="display:grid;gap:18px">${credit?`<div style="display:flex;gap:20px;align-items:center">${ring}<div><div class="lbl">Card colour</div><div style="margin-top:3px;font-weight:500">${colorName(a)} <span class="pill ${a.color?"":"ok"}" style="margin-left:4px">${a.color?"Custom":"Auto"}</span></div></div></div>`:""}<div class="kv">${kv}</div></div>
+    </div>
+    <div class="lbl" style="margin-top:26px">Spending, last 24 days</div>${spark(a.id)}
+    <div class="lbl" style="margin-top:14px">Recent activity</div><div class="tx"><ul>${tx}</ul></div>`;
+}
+function renderWallet(){
+  const gs=groups(scoped()),flat=gs.flatMap(g=>g[1]);
+  if(!flat.find(a=>a.id===state.sel))state.sel=flat[0]?.id;
+  const rail=gs.map(([g,list])=>`<div class="group">${g}</div>`+list.map(a=>{
+    const [c1,c2]=colorOf(a),cr=isCredit(a);
+    return `<button class="ri" role="option" data-id="${a.id}" aria-selected="${a.id===state.sel}" style="--a:${c1};--b:${c2}">
+      <span class="th"></span>
+      <span><div class="n">${a.name}</div><div class="s">${cr?Math.round(util(a)*100)+"% used · due "+dueDate(a.due):(a.network||a.type)}</div>${cr?`<div class="bar" style="--c:${utilColor(util(a))}"><i style="width:${Math.max(3,util(a)*100)}%"></i></div>`:""}</span>
+      <span class="amt num">${cr?peso(owed(a),{nodec:1}):peso(a.bal,{nodec:1})}</span></button>`}).join("")).join("");
+  const sel=accounts.find(a=>a.id===state.sel);
+  return `<div class="wallet"><div class="rail" role="listbox" aria-label="Accounts">${rail}</div><div class="panel" id="panel">${sel?renderDetailHead(sel):""}</div></div>`;
+}
+function renderDetailHead(a){return `<div class="ph" style="margin-bottom:22px"><div><h3>${a.name}</h3><div class="sub">${a.type}${a.network?" · "+a.network:""}${a.last4?" · •••• "+a.last4:""}</div></div><span class="pill">${isCredit(a)?"Billing day "+a.billing:"Active"}</span></div>`+renderDetail(a)}
+function selectWallet(id){
+  state.sel=id;
+  document.querySelectorAll(".ri").forEach(r=>r.setAttribute("aria-selected",+r.dataset.id===id));
+  document.getElementById("panel").innerHTML=renderDetailHead(accounts.find(a=>a.id===id));
+  document.querySelector(`.ri[data-id="${id}"]`)?.scrollIntoView({block:"nearest"});
+}
+
+function renderTable(){
+  const list=scoped().sort((a,b)=>a.name.localeCompare(b.name)),credit=state.scope==="credit";
+  const hd=credit?["Account","Type","Balance","Credit Limit","Available","Payments","Purchases","Billing","Due"]:["Account","Type","Balance"];
+  const sum=f=>list.reduce((s,a)=>s+(f(a)||0),0),bal=a=>isCredit(a)?-owed(a):a.bal;
+  const rows=list.map(a=>{const [c1,c2]=colorOf(a);
+    const base=`<td><span class="acc" style="--a:${c1};--b:${c2}"><i></i>${a.name}</span></td><td>${a.type}</td><td class="r num ${bal(a)<0?"neg":""}">${peso(bal(a))}</td>`;
+    return `<tr>${base}${credit?`<td class="r num">${peso(a.limit,{nodec:1})}</td><td class="r num">${peso(a.avail)}</td><td class="r num">${peso(a.paid,{nodec:1})}</td><td class="r num">${peso(a.spent,{nodec:1})}</td><td class="r num">${a.billing}</td><td class="r num">${a.due}</td>`:""}</tr>`}).join("");
+  return `<table class="tbl"><thead><tr>${hd.map((h,i)=>`<th class="${i>1?"r":""}">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>
+   <tfoot><tr><td>Total</td><td></td><td class="r num">${peso(sum(bal))}</td>${credit?`<td class="r num">${peso(sum(a=>a.limit),{nodec:1})}</td><td class="r num">${peso(sum(a=>a.avail))}</td><td class="r num">${peso(sum(a=>a.paid),{nodec:1})}</td><td class="r num">${peso(sum(a=>a.spent),{nodec:1})}</td><td></td><td></td>`:""}</tr></tfoot></table>
+   <p style="color:var(--ink-muted);font-size:12px;margin-top:10px">Table view is unchanged from the app today (a small colour swatch is the only addition).</p>`;
+}
+
+/* ───────── modals ───────── */
+function openModal(html){const s=document.createElement("div");s.className="scrim";s.innerHTML=`<div class="modal" role="dialog">${html}</div>`;s.addEventListener("mousedown",e=>{if(e.target===s)s.remove()});document.body.appendChild(s);return s}
+function settingsModal(){
+  const sample={id:99,name:"RCBC Visa Flex Gold",type:"Credit Account",network:"Visa",last4:"7730",limit:462000,avail:329312.75,color:"Gold"};
+  const opt=(k,t,d)=>`<button class="opt" data-finish="${k}" aria-pressed="${FINISH===k}"><div data-finish="${k}">${cardHTML(sample,{flippable:false})}</div><b>${t}</b><small>${d}</small></button>`;
+  const m=openModal(`<h3>Settings · Accounts</h3><div class="sub">Appearance. Accounts themselves come from Notion; these choices stay on this computer.</div>
+    <div class="lbl" style="margin-bottom:10px">Card finish</div>
+    <div class="opts">${opt("glass","Glass","Soft light and depth")}${opt("metal","Metal","Brushed, with a sheen")}${opt("matte","Matte","Flat and quiet")}</div>
+    <div class="lbl" style="margin:24px 0 4px">Account colors</div>
+    <div class="sub" style="margin-bottom:8px">Auto picks a color no other card is using. Choose one to override.</div>
+    <div id="colorRows"></div>
+    <div class="foot"><button class="btn primary" data-close>Done</button></div>`);
+  const rows=()=>m.querySelector("#colorRows").innerHTML=accounts.filter(a=>!a.hidden).map(a=>{const [c1,c2]=colorOf(a);
+    return `<div class="crow" data-id="${a.id}"><span class="acc" style="--a:${c1};--b:${c2}"><i style="width:40px;height:26px"></i><span><b style="font-weight:600">${a.name}</b><br><small style="color:var(--ink-muted)">${a.color?"Custom":"Auto"} · ${colorName(a)}</small></span></span>
+      <span class="swatches"><button class="sw auto" data-name="Auto" aria-label="Auto" data-c="" aria-pressed="${!a.color}">Auto</button>${Object.entries(PALETTE).map(([n,[x,y]])=>`<button class="sw" data-name="${n}" aria-label="${n}" data-c="${n}" style="--a:${x};--b:${y}" aria-pressed="${a.color===n}"></button>`).join("")}</span></div>`}).join("");
+  rows();
+  m.addEventListener("click",e=>{
+    const o=e.target.closest(".opt");if(o){FINISH=o.dataset.finish;document.documentElement.dataset.finish=FINISH;m.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",x===o))}
+    const s=e.target.closest(".sw");if(s){const a=accounts.find(x=>x.id==s.closest(".crow").dataset.id);a.color=s.dataset.c||null;const top=m.querySelector(".modal").scrollTop;rows();m.querySelector(".modal").scrollTop=top;render()}
+    if(e.target.closest("[data-close]"))m.remove()});
+}
+let FINISH="glass";
+
+/* ───────── interactions ───────── */
+function render(){
+  renderSummary();
+  const v=document.getElementById("view");
+  v.innerHTML = state.layout==="grid"?renderGrid():state.layout==="wallet"?renderWallet():renderTable();
+}
+document.addEventListener("pointermove",e=>{
+  const w=e.target.closest?.(".cardwrap");
+  document.querySelectorAll(".tilt.live").forEach(t=>{if(!w||t.parentElement!==w){t.classList.remove("live");t.style.removeProperty("--rx");t.style.removeProperty("--ry")}});
+  if(!w)return;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const r=w.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height,t=w.querySelector(".tilt");
+  t.classList.add("live");t.style.setProperty("--ry",((px-.5)*16).toFixed(2)+"deg");t.style.setProperty("--rx",((.5-py)*12).toFixed(2)+"deg");
+  w.querySelectorAll(".glare").forEach(g=>{g.style.setProperty("--mx",px*100+"%");g.style.setProperty("--my",py*100+"%")});
+});
+document.addEventListener("pointerleave",()=>document.querySelectorAll(".tilt.live").forEach(t=>{t.classList.remove("live");t.style.removeProperty("--rx");t.style.removeProperty("--ry")}),true);
+document.addEventListener("click",e=>{
+  const w=e.target.closest(".cardwrap");
+  if(w&&!w.classList.contains("noflip")){w.classList.toggle("flipped");return}
+  const it=e.target.closest(".ri");
+  if(it){selectWallet(+it.dataset.id);return}
+  if(e.target.closest("#btnSettings")){settingsModal();return}
+  const b=e.target.closest(".seg button");
+  if(!b)return;
+  const seg=b.parentElement.id,v=b.dataset.v;
+  b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  if(seg==="segFinish")document.documentElement.dataset.finish=v;
+  else if(seg==="segTheme")document.documentElement.dataset.theme=v;
+  else{if(seg==="segLayout")state.layout=v;if(seg==="segScope")state.scope=v;render()}
+});
+document.addEventListener("keydown",e=>{
+  if(state.layout!=="wallet"||!["ArrowDown","ArrowUp"].includes(e.key)||document.querySelector(".scrim"))return;
+  const ids=[...document.querySelectorAll(".ri")].map(r=>+r.dataset.id),i=ids.indexOf(state.sel);
+  const n=ids[Math.max(0,Math.min(ids.length-1,i+(e.key==="ArrowDown"?1:-1)))];e.preventDefault();selectWallet(n)});
+render();
+</script>
+</body>
+</html>
