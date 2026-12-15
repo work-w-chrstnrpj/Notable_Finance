@@ -28,6 +28,7 @@ import { makeExpenseReceiptBuilder } from "./expense-receipt";
 import { useFabRegister, type ReceiptContext } from "@/lib/fab-export-context";
 import { applyNotionTag } from "@/lib/finance-helpers";
 import { computeRange, expenseModeToUnit, todayIso } from "@/lib/date-range";
+import { bulkPresetAvailability, coverEligibility } from "@/lib/expense-selection-rules";
 import { toYYMMDD } from "@/lib/format";
 import { useRecordSearch } from "@/features/records/use-record-search";
 import { expensesApi } from "@/lib/api-client";
@@ -56,6 +57,21 @@ const expenseViewModes: ExpenseViewMode[] = [
   "Installments",
 ];
 
+/**
+ * New Expense defaults that depend on the open view (expense-views/02): Daily starts on today,
+ * Installments on the Installment status, and CC Transactions / Installments / Pasabuy on the
+ * first credit account unless the Filters panel already names an account.
+ */
+function newExpenseDefaults(viewMode: ExpenseViewMode, accountFilterId: string, firstCreditAccountId: string | undefined) {
+  const filterAccountId = accountFilterId.startsWith("__") ? "" : accountFilterId;
+  const startsOnCredit = viewMode === "CC Transaction" || viewMode === "Installments" || viewMode === "Pasabuy";
+  return {
+    accountId: filterAccountId || (startsOnCredit ? firstCreditAccountId ?? "" : ""),
+    purchaseDate: viewMode === "Daily" ? todayIso() : undefined,
+    paymentStatus: viewMode === "Installments" ? ("Installment" as const) : undefined,
+  };
+}
+
 function ExpensePage({
   viewMode,
   onViewModeChange,
@@ -75,6 +91,7 @@ function ExpensePage({
 }) {
   const {
     activeAccounts,
+    creditActiveAccounts,
     pasabuyerOptions,
     expenseCategories,
     accountNameById,
@@ -172,6 +189,7 @@ function ExpensePage({
     Array<{ fieldKey: string; rawValue: string }> | undefined
   >(undefined);
   const [coverExpensesOpen, setCoverExpensesOpen] = useState(false);
+  const [coverBlockedReason, setCoverBlockedReason] = useState<string | null>(null);
   /** After covering, offer to continue into the Bulk CC Pay workflow with the same selection. */
   const [bulkPayPromptOpen, setBulkPayPromptOpen] = useState(false);
   const [receiptModalCtx, setReceiptModalCtx] = useState<ReceiptContext | null>(null);
@@ -348,6 +366,19 @@ function ExpensePage({
   const accountById = new Map(activeAccounts.map((a) => [a.id, a]));
   const deriveExpenseComputed = makeDeriveExpenseComputed(accountById);
 
+  // What the current selection qualifies for (expense-views/02#AC4, AC7).
+  const selectedRecords = visibleExpenseRecords.filter((r) => selectedIds.has(r.id));
+  const coverCheck = coverEligibility(selectedRecords, accountById);
+  // One payment covers one installment of each expense; no period count means one full payment.
+  const coverSuggestedAmount = Math.round(selectedRecords.reduce((total, record) => {
+    const { installment, gross } = deriveExpenseComputed(record);
+    return total + (installment ?? gross);
+  }, 0) * 100) / 100;
+  const pasabuyCategoryIds = new Set(
+    expenseCategories.filter((c) => /pasabuy/i.test(c.name)).map((c) => c.id),
+  );
+  const presetAvailability = bulkPresetAvailability(selectedRecords, accountById, pasabuyCategoryIds);
+
   // Auto-update [YYMMDDx] tag when purchase date changes (new or edit mode).
   useEffect(() => {
     if (modal?.mode !== "new" && modal?.mode !== "edit") return;
@@ -367,7 +398,10 @@ function ExpensePage({
         ? pasabuyCategory?.id ?? ""
         : isSpecificExpenseCategoryFilter(expenseCategoryFilter) ? expenseCategoryFilter : "");
 
-    form.loadRecord(record, { accountId: accountFilterId.startsWith("__") ? "" : accountFilterId, categoryId: nextCategoryId });
+    form.loadRecord(record, {
+      ...newExpenseDefaults(viewMode, accountFilterId, creditActiveAccounts[0]?.id),
+      categoryId: nextCategoryId,
+    });
     setEditing(mode === "new");
     setSaveError(null);
     setModal({ mode, title });
@@ -504,7 +538,11 @@ function ExpensePage({
       setMassEditPreset(undefined); // plain bulk edit starts with an empty row
       setMassEditOpen(true);
     },
-    onCover: () => setCoverExpensesOpen(true),
+    onCover: () => {
+      // A disabled button can't say why, so an ineligible click explains itself (expense-views/02#AC4).
+      if (coverCheck.ok) setCoverExpensesOpen(true);
+      else setCoverBlockedReason(coverCheck.reason);
+    },
     onPrint: () => {
       setReceiptModalCtx(
         buildExpenseReceipt(searchFilteredRecords.filter((r) => selectedIds.has(r.id))),
@@ -767,7 +805,8 @@ function ExpensePage({
       >
         <ExpenseFormFields
           form={form}
-          activeAccounts={activeAccounts}
+          // A new CC Transaction can only be on a credit account (expense-views/02#AC2).
+          activeAccounts={modal?.mode === "new" && viewMode === "CC Transaction" ? creditActiveAccounts : activeAccounts}
           expenseCategories={expenseCategories}
         />
       </FlippableModal>
@@ -787,6 +826,8 @@ function ExpensePage({
         onApply={applyMassEdit}
         presetRows={massEditPreset}
         showExpensePresets
+        ccPayDisabledReason={presetAvailability.ccPay.ok ? undefined : presetAvailability.ccPay.reason}
+        pasabuyDisabledReason={presetAvailability.pasabuy.ok ? undefined : presetAvailability.pasabuy.reason}
       />
       {deleteConfirmIds && (
         <ConfirmModal
@@ -800,6 +841,14 @@ function ExpensePage({
       )}
       {saveError && (
         <Toast message={saveError} onDismiss={() => setSaveError(null)} />
+      )}
+      {coverBlockedReason && (
+        <Toast
+          key={coverBlockedReason}
+          duration={5000}
+          message={`Can't cover these expenses. ${coverBlockedReason}`}
+          onDismiss={() => setCoverBlockedReason(null)}
+        />
       )}
       {automationNotice && (
         <Toast
@@ -817,8 +866,10 @@ function ExpensePage({
         />
       )}
       <CoverExpensesModal
-        open={coverExpensesOpen}
+        open={coverExpensesOpen && coverCheck.ok}
         selectedExpenseIds={Array.from(selectedIds)}
+        ccAccountId={coverCheck.ok ? coverCheck.accountId : ""}
+        suggestedAmount={coverSuggestedAmount}
         onClose={() => setCoverExpensesOpen(false)}
         onCovered={() => {
           setCoverExpensesOpen(false);

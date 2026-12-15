@@ -119,21 +119,22 @@ export function useExpenseForm({
   }
 
   /**
-   * Seed every field from `record` (or clear for a new entry). `defaultCategoryId` /
-   * `defaultAccountId` carry the page's current filter context for the new-record case.
+   * Seed every field from `record` (or clear for a new entry). `defaults` carry the page's
+   * filter and view context for the new-record case only (expense-views/02: today's date in
+   * Daily, Installment status in Installments).
    */
   function loadRecord(
     record: ExpenseRecord | undefined,
-    defaults: { accountId: string; categoryId: string },
+    defaults: { accountId: string; categoryId: string; purchaseDate?: string; paymentStatus?: PaymentStatus },
   ) {
     setDescriptionInput(record?.description ?? "");
     setFormAccountId(record?.accountId ?? defaults.accountId);
     setFormCategoryId(record?.categoryId ?? defaults.categoryId);
-    setPurchaseDateInput(record?.purchaseDate ?? "");
+    setPurchaseDateInput(record ? record.purchaseDate ?? "" : defaults.purchaseDate ?? "");
     setDatePaidInput(record?.datePaid ?? "");
     setExpenseAmountInput(record?.amount?.toString() ?? "");
     setInterestInput(record?.interest?.toString() ?? "");
-    setPaymentStatus(record?.paymentStatus ?? "");
+    setPaymentStatus(record ? record.paymentStatus ?? "" : defaults.paymentStatus ?? "");
     setPaymentFrequency(record?.paymentFrequency ?? "");
     setPeriodCountInput(record?.periodCount?.toString() ?? "");
     setBnplAdjustmentInput(record?.bnplAdjustment?.toString() ?? "");

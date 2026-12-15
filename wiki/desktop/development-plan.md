@@ -136,6 +136,7 @@ Details and verification: [Money Lent](money-lent.md). Full repayments only; no 
 | --- | --- | --- |
 | Focused Pasabuy receivable editor | Description and shared Pasabuy controls only; sparse update of original Expense; stays in Receivables | Implemented; component and Electron checks passed |
 | Mixed-resource selection repair | Row/header/keyboard selection includes Expenses; checkbox keys do not open details; totals/receipt exclusions consistent | Implemented; component and Electron checks passed |
+| Expense view actions (expense-views/02) | View-aware New Expense defaults (Daily today, CC credit accounts, first credit account in CC/Installments/Pasabuy, Pasabuy category, Installment status); Cover limited to one shared credit account, explains refusals, pre-fills the summed installment and is offered in To Pay; Bulk CC Pay / Bulk Pasabuy explain refusals | Implemented; component and Electron checks |
 | Bulk Pasabuy | Offered for all-Pasabuy Expense selections only; existing preset and Pasabuy field catalog; partial retries target only failed Expense IDs | Implemented; component and Electron checks passed |
 
 No database/IPC/schema change. Web app unchanged. Live Notion acceptance and owner review remain pending.
